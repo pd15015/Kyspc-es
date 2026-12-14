@@ -319,7 +319,7 @@
       <a class="act dim" id="waBtn" href="#" data-need="phone" target="_blank" rel="noopener">📱 WhatsApp</a>
       <button class="act" id="copyBtn">📋 복사</button>
     </div>
-    <label class="autoRow"><input type="checkbox" id="autoSpeak"> 번역되면 스페인어를 바로 읽어 줍니다</label>
+    <label class="autoRow"><input type="checkbox" id="autoSpeak"> <span id="autoLabel">번역되면 스페인어를 바로 읽어 줍니다</span></label>
 
     <div class="photo">
       <div class="photoTop">
@@ -633,6 +633,8 @@
     $("inputChip").textContent = srcLabel;
     $("ta").placeholder = dir === "ko2es" ? "한국어로 입력하세요" : "Escribe en español";
     $("micLabel").textContent = dir === "ko2es" ? "한국어로 말해서 번역" : "Hablar en español";
+    var autoLabel = $("autoLabel");
+    if (autoLabel) autoLabel.textContent = "번역되면 " + tgtLabel + "를 바로 읽어 줍니다";
     store.set("kyspc_es_dir", dir);
     if (!keepResult) clearResult();
   }
