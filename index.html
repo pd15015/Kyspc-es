@@ -834,6 +834,7 @@
   }
 
   function renderSpeech() {
+    if (!S.recFinal && !S.recInterim) return;   /* 들린 말이 없으면 적어 둔 글은 건드리지 않는다 */
     var shown = (S.recFinal + (S.recInterim ? " " + S.recInterim : "")).trim();
     $("ta").value = shown;
     textareaGrow();
@@ -878,11 +879,11 @@
     flushInterim();
     renderSpeech();
     setListening(false);
-    var text = ($("ta").value || "").trim();
+    var text = S.recGotResult ? ($("ta").value || "").trim() : "";
     S.recFinal = "";
     if (!translate) return;
-    if (text) doTranslate(text);
-    else toast("소리가 들리지 않았어요. 다시 눌러 말씀해 주세요.");
+    if (text) { doTranslate(text); return; }
+    if (!($("ta").value || "").trim()) toast("소리가 들리지 않았어요. 다시 눌러 말씀해 주세요.");
   }
 
   function buildRec() {
@@ -977,7 +978,7 @@
       S.recWanted = false;
       clearGrace();
       setListening(false);
-      var left = ($("ta").value || "").trim();
+      var left = S.recGotResult ? ($("ta").value || "").trim() : "";
       if (left) doTranslate(left);
       else toast("마이크를 열지 못했어요. 잠시 뒤 다시 눌러 주세요.");
     }
