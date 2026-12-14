@@ -448,7 +448,9 @@
     recFatal: false,
     recRestarts: 0,
     recStartRetries: 0,
+    recStarted: false,
     graceTimer: null,
+    watchdog: null,
     speakLang: "",
     speaking: false
   };
@@ -810,6 +812,11 @@
     }, ms || PAUSE_MS);
   }
 
+  /* 마이크가 아예 열리지 않은 채 아무 신호도 없을 때 화면이 멈춰 보이지 않도록 */
+  function clearWatchdog() {
+    if (S.watchdog) { clearTimeout(S.watchdog); S.watchdog = null; }
+  }
+
   function setListening(on) {
     S.listening = on;
     var btn = $("micBtn");
@@ -850,6 +857,7 @@
   function stopVoice() {
     S.recWanted = false;
     clearGrace();
+    clearWatchdog();
     var rec = S.rec;
     S.rec = null;
     releaseRec(rec, true);
@@ -863,6 +871,7 @@
     var translate = (reason !== "abort");
     S.recWanted = false;
     clearGrace();
+    clearWatchdog();
     var rec = S.rec;
     S.rec = null;
     releaseRec(rec, false);
@@ -886,6 +895,8 @@
 
     rec.onstart = function () {
       if (S.rec !== rec) return;
+      S.recStarted = true;
+      clearWatchdog();
       setListening(true);
       if (!S.recGotResult) armGrace(FIRST_MS);
     };
@@ -989,9 +1000,22 @@
     S.recFatal = false;
     S.recRestarts = 0;
     S.recStartRetries = 0;
+    S.recStarted = false;
     S.recWanted = true;
     setListening(true);
     startRec();
+    clearWatchdog();
+    S.watchdog = setTimeout(function () {
+      S.watchdog = null;
+      if (!S.recWanted || S.recStarted) return;
+      S.recWanted = false;
+      clearGrace();
+      var stuck = S.rec;
+      S.rec = null;
+      releaseRec(stuck, true);
+      setListening(false);
+      toast("마이크가 응답하지 않아요. 다시 눌러 주세요.");
+    }, 10000);
   }
 
   /* ─────────────────────────── 듣기 (브라우저 음성) */
