@@ -922,7 +922,16 @@
     utter.rate = langCode === "es" ? 0.95 : 1;
     utter.pitch = 1;
     utter.onend = function () { setListen(false); };
-    utter.onerror = function () { setListen(false); };
+    utter.onerror = function (event) {
+      setListen(false);
+      var err = event && event.error;
+      if (err === "not-allowed") {
+        toast("음성 재생이 막혀 있어요. 화면을 한 번 누른 뒤 다시 시도해 주세요.");
+      } else if (!voice) {
+        toast("이 기기에 " + (langCode === "es" ? "스페인어" : "한국어") +
+          " 음성이 없어요. 폰 설정 > 언어 > 텍스트 음성 변환에서 음성을 받아 주세요.");
+      }
+    };
     setListen(true);
     try {
       window.speechSynthesis.speak(utter);
