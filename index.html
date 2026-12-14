@@ -442,6 +442,13 @@
     rec: null,
     listening: false,
     recFinal: "",
+    recInterim: "",
+    recWanted: false,
+    recGotResult: false,
+    recFatal: false,
+    recRestarts: 0,
+    recStartRetries: 0,
+    graceTimer: null,
     speakLang: "",
     speaking: false
   };
@@ -786,32 +793,187 @@
 
   /* ─────────────────────────── 말해서 번역 */
 
+  /* 잠깐 멈춰도 바로 끝나지 않도록 기다려 주는 시간 */
+  var PAUSE_MS = 2800;     /* 말이 끊긴 뒤 이만큼 조용하면 번역 */
+  var FIRST_MS = 6000;     /* 마이크를 연 뒤 첫말을 기다리는 시간 */
+  var MAX_RESTARTS = 15;   /* 안드로이드 크롬이 스스로 끊을 때 조용히 다시 잇는 횟수 */
+
+  function clearGrace() {
+    if (S.graceTimer) { clearTimeout(S.graceTimer); S.graceTimer = null; }
+  }
+
+  function armGrace(ms) {
+    clearGrace();
+    S.graceTimer = setTimeout(function () {
+      S.graceTimer = null;
+      finishVoice("grace");
+    }, ms || PAUSE_MS);
+  }
+
   function setListening(on) {
     S.listening = on;
     var btn = $("micBtn");
     btn.classList.toggle("rec", on);
     $("micIco").textContent = on ? "⏹" : "🎤";
     $("micLabel").textContent = on
-      ? "듣는 중 … (누르면 멈춤)"
+      ? "말 끝나면 누르기 (약 3초 대기)"
       : (S.dir === "ko2es" ? "한국어로 말해서 번역" : "Hablar en español");
     $("ta").classList.toggle("listening", on);
     var tip = $("micTip");
     tip.classList.toggle("live", on);
     tip.textContent = on
-      ? "듣고 있습니다. 말씀을 마치면 자동으로 번역합니다."
+      ? "듣는 중입니다. 잠깐 멈춰도 약 3초까지 기다린 뒤 번역합니다."
       : "마이크를 누르고 말하면 알아서 듣고 번역합니다.";
   }
 
-  function stopVoice() {
-    if (S.rec) {
-      try { S.rec.onend = null; S.rec.stop(); } catch (e) {}
-      S.rec = null;
+  function renderSpeech() {
+    var shown = (S.recFinal + (S.recInterim ? " " + S.recInterim : "")).trim();
+    $("ta").value = shown;
+    textareaGrow();
+  }
+
+  function flushInterim() {
+    if (S.recInterim) {
+      S.recFinal = (S.recFinal ? S.recFinal + " " : "") + S.recInterim;
+      S.recInterim = "";
     }
+  }
+
+  function releaseRec(rec, hard) {
+    if (!rec) return;
+    try { rec.onend = null; } catch (e) {}
+    try { rec.onerror = null; } catch (e) {}
+    try { if (hard) rec.abort(); else rec.stop(); } catch (e) {}
+  }
+
+  /* 그냥 멈춤 — 번역하지 않고 마이크만 끈다 (지우기·방향 전환 때) */
+  function stopVoice() {
+    S.recWanted = false;
+    clearGrace();
+    var rec = S.rec;
+    S.rec = null;
+    releaseRec(rec, true);
+    S.recInterim = "";
+    S.recFinal = "";
     setListening(false);
   }
 
+  /* 말이 끝났을 때 — 남은 글자를 모아 번역까지 */
+  function finishVoice(reason) {
+    var translate = (reason !== "abort");
+    S.recWanted = false;
+    clearGrace();
+    var rec = S.rec;
+    S.rec = null;
+    releaseRec(rec, false);
+    flushInterim();
+    renderSpeech();
+    setListening(false);
+    var text = ($("ta").value || "").trim();
+    S.recFinal = "";
+    if (!translate) return;
+    if (text) doTranslate(text);
+    else toast("소리가 들리지 않았어요. 다시 눌러 말씀해 주세요.");
+  }
+
+  function buildRec() {
+    var rec;
+    try { rec = new SR(); } catch (e) { return null; }
+    rec.lang = S.dir === "ko2es" ? "ko-KR" : "es-US";
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+
+    rec.onstart = function () {
+      if (S.rec !== rec) return;
+      setListening(true);
+      if (!S.recGotResult) armGrace(FIRST_MS);
+    };
+
+    rec.onresult = function (event) {
+      if (S.rec !== rec) return;
+      var interim = "";
+      for (var i = event.resultIndex; i < event.results.length; i++) {
+        var r = event.results[i];
+        var chunk = (r && r[0]) ? String(r[0].transcript || "") : "";
+        if (r && r.isFinal) {
+          chunk = chunk.trim();
+          if (chunk) S.recFinal = (S.recFinal ? S.recFinal + " " : "") + chunk;
+        } else {
+          interim += chunk;
+        }
+      }
+      S.recInterim = interim.trim();
+      S.recGotResult = true;
+      renderSpeech();
+      if (S.recWanted) armGrace(PAUSE_MS);
+    };
+
+    rec.onerror = function (event) {
+      var code = event && event.error;
+      if (code === "not-allowed" || code === "service-not-allowed") {
+        S.recFatal = true;
+        toast("마이크 권한이 막혀 있어요. 주소창 옆 자물쇠에서 마이크를 허용해 주세요.");
+      } else if (code === "audio-capture") {
+        S.recFatal = true;
+        toast("마이크를 찾지 못했어요.");
+      } else if (code === "network") {
+        S.recFatal = true;
+        toast("음성 인식 서버에 연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.");
+      } else if (code === "no-speech") {
+        /* 잠깐 조용한 것뿐 — 계속 듣습니다 */
+      }
+    };
+
+    rec.onend = function () {
+      if (S.rec !== rec) return;
+      S.rec = null;
+      if (!S.recWanted) return;                 /* 이미 번역까지 마쳤음 */
+      if (S.recFatal) { finishVoice("error"); return; }
+      flushInterim();
+      renderSpeech();
+      if (S.recRestarts >= MAX_RESTARTS) { finishVoice("limit"); return; }
+      S.recRestarts++;
+      /* 안드로이드 크롬은 잠깐 멈추면 스스로 끝난다
+         → 대기 시간이 아직 남아 있으면 들키지 않게 조용히 다시 이어 붙인다 */
+      if (!S.graceTimer) { finishVoice("grace"); return; }
+      setTimeout(function () { startRec(); }, 120);
+    };
+
+    return rec;
+  }
+
+  function startRec() {
+    if (!SR || !S.recWanted || S.rec) return;
+    var rec = buildRec();
+    if (!rec) {
+      S.recWanted = false;
+      clearGrace();
+      setListening(false);
+      toast("마이크를 열지 못했어요.");
+      return;
+    }
+    S.rec = rec;
+    try {
+      rec.start();
+    } catch (e) {
+      if (S.rec === rec) S.rec = null;
+      if (S.recStartRetries < 5) {
+        S.recStartRetries++;
+        setTimeout(function () { startRec(); }, 260);
+        return;
+      }
+      S.recWanted = false;
+      clearGrace();
+      setListening(false);
+      var left = ($("ta").value || "").trim();
+      if (left) doTranslate(left);
+      else toast("마이크를 열지 못했어요. 잠시 뒤 다시 눌러 주세요.");
+    }
+  }
+
   function startVoice() {
-    if (S.listening) { stopVoice(); return; }
+    if (S.listening) { finishVoice("tap"); return; }
     if (!SR) {
       toast("이 브라우저는 마이크 인식을 지원하지 않아요. 크롬·사파리에서 열어 주세요.");
       return;
@@ -822,57 +984,14 @@
     }
     stopSpeak();
     S.recFinal = "";
-    var rec;
-    try { rec = new SR(); } catch (e) { toast("마이크를 열지 못했어요."); return; }
-    S.rec = rec;
-    rec.lang = S.dir === "ko2es" ? "ko-KR" : "es-US";
-    rec.interimResults = true;
-    rec.continuous = false;
-    rec.maxAlternatives = 1;
-
-    rec.onstart = function () { setListening(true); };
-
-    rec.onresult = function (event) {
-      var finalText = "";
-      var interim = "";
-      for (var i = 0; i < event.results.length; i++) {
-        var chunk = event.results[i][0].transcript;
-        if (event.results[i].isFinal) finalText += chunk;
-        else interim += chunk;
-      }
-      if (finalText) S.recFinal = (S.recFinal ? S.recFinal + " " : "") + finalText.trim();
-      var shown = (S.recFinal + " " + interim).trim();
-      $("ta").value = shown;
-      textareaGrow();
-    };
-
-    rec.onerror = function (event) {
-      var code = event && event.error;
-      if (code === "not-allowed" || code === "service-not-allowed") {
-        toast("마이크 권한이 막혀 있어요. 주소창 옆 자물쇠에서 마이크를 허용해 주세요.");
-      } else if (code === "no-speech") {
-        toast("소리가 들리지 않았어요. 다시 말씀해 주세요.");
-      } else if (code === "audio-capture") {
-        toast("마이크를 찾지 못했어요.");
-      } else if (code !== "aborted") {
-        toast("음성 인식이 멈췄어요. 다시 눌러 주세요.");
-      }
-    };
-
-    rec.onend = function () {
-      setListening(false);
-      S.rec = null;
-      var text = S.recFinal.trim();
-      S.recFinal = "";
-      if (text) doTranslate(text);
-    };
-
-    try {
-      rec.start();
-    } catch (e) {
-      S.rec = null;
-      toast("마이크를 열지 못했어요. 잠시 뒤 다시 눌러 주세요.");
-    }
+    S.recInterim = "";
+    S.recGotResult = false;
+    S.recFatal = false;
+    S.recRestarts = 0;
+    S.recStartRetries = 0;
+    S.recWanted = true;
+    setListening(true);
+    startRec();
   }
 
   /* ─────────────────────────── 듣기 (브라우저 음성) */
