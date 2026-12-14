@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3ebdd" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131210" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="한·스페인어">
+<meta name="description" content="KYSPC 한·스페인어 소통 — 말해서 번역하고 문자·왓츠앱으로 바로 보냅니다.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%90%3C/text%3E%3C/svg%3E">
+<title>한·스페인어 소통 · KYSPC</title>
+<style>
+  :root{
+    --paper:#f3ebdd; --card:#fffdf7; --ink:#201c16; --ink2:#6a6053; --ink3:#9c9081;
+    --line:#e6dac6; --line2:#f0e7d7;
+    --accent:#b8451f; --accentInk:#fff8f1; --accentSoft:#f8e4d8;
+    --celadon:#20564e; --celadonInk:#f2faf6;
+    --plaque:#1c1915; --plaqueInk:#fcf3e1; --plaqueDim:#b9ac96; --plaqueLine:rgba(255,255,255,.12);
+    --shadow:0 10px 26px rgba(66,49,24,.10);
+    --soft:0 2px 8px rgba(66,49,24,.06);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --paper:#131210; --card:#1d1a16; --ink:#f1e8d7; --ink2:#a99d8a; --ink3:#837868;
+      --line:#332e25; --line2:#292419;
+      --accent:#e5784f; --accentInk:#1a1210; --accentSoft:#33211a;
+      --celadon:#8fc0b3; --celadonInk:#0c1714;
+      --plaque:#f0e3c9; --plaqueInk:#1c1915; --plaqueDim:#7b6c54; --plaqueLine:rgba(0,0,0,.12);
+      --shadow:0 12px 30px rgba(0,0,0,.55);
+      --soft:0 2px 8px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(120% 55% at 50% -18%, rgba(184,69,31,.07), transparent 62%),
+      var(--paper);
+    color:var(--ink);
+    font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",Roboto,sans-serif;
+    font-size:15px; line-height:1.55; -webkit-font-smoothing:antialiased;
+    padding-bottom:calc(26px + env(safe-area-inset-bottom));
+    overflow-wrap:break-word;
+  }
+  button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+  a{color:inherit}
+  .display{font-family:"Do Hyeon",Pretendard,sans-serif;font-weight:400;letter-spacing:-.012em;margin:0}
+  .mono{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+
+  /* ── 머리 ─────────────────────────────── */
+  .top{
+    position:sticky; top:0; z-index:20;
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+    padding:calc(10px + env(safe-area-inset-top)) 14px 9px;
+    background:linear-gradient(var(--paper) 68%, rgba(243,235,221,0));
+  }
+  @media (prefers-color-scheme: dark){ .top{background:linear-gradient(var(--paper) 68%, rgba(19,18,16,0))} }
+  .brand{display:flex;flex-direction:column;line-height:1.12;min-width:0}
+  .eyebrow{font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--accent);font-weight:800}
+  .brand h1{font-size:19.5px;margin-top:1px}
+  .recipient{
+    margin-left:auto; display:flex; align-items:center; gap:8px;
+    background:var(--card); border:1px solid var(--line); border-radius:999px;
+    padding:4px 11px 4px 4px; box-shadow:var(--soft); min-width:0;
+  }
+  .recipient:active{background:var(--accentSoft)}
+  .ava{width:29px;height:29px;border-radius:50%;background:var(--accent);color:var(--accentInk);
+    display:grid;place-items:center;font-weight:800;font-size:13px;flex:0 0 auto}
+  .who{display:flex;flex-direction:column;line-height:1.15;min-width:0;text-align:left}
+  .who .name{font-size:12.5px;font-weight:800}
+  .who .num{font-size:10.5px;color:var(--ink2);white-space:nowrap}
+  .who .num.missing{color:var(--accent);font-weight:700}
+  .pencil{font-size:11px;color:var(--ink3);padding-left:2px}
+
+  /* ── 본문 ─────────────────────────────── */
+  .wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;width:100%;max-width:720px;
+    margin:0 auto;padding:0 14px}
+  @media (min-width:820px){
+    .wrap{max-width:780px;gap:14px}
+    .presetList{grid-template-columns:1fr 1fr}
+    .big{font-size:clamp(30px,4.4vw,46px)}
+  }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:var(--soft)}
+
+  /* 방향 */
+  .seg{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px}
+  .segBtn{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 6px;border-radius:12px;
+    border:1px solid transparent;color:var(--ink2);font-weight:800;font-size:14px;transition:background .15s}
+  .segBtn .fl{font-size:16px;line-height:1}
+  .segBtn.on{background:var(--accent);color:var(--accentInk);box-shadow:0 5px 14px rgba(184,69,31,.24)}
+  .swapBtn{width:34px;height:34px;border-radius:50%;border:1px dashed var(--line);color:var(--ink2);
+    display:grid;place-items:center;font-size:15px;line-height:1}
+  .swapBtn:active{background:var(--accentSoft);border-color:var(--accent)}
+  .dirHint{margin:9px 2px 0;font-size:11.5px;color:var(--ink3);text-align:center}
+
+  /* 입력 */
+  .cardHead{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .lab{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);font-weight:800}
+  .chip{margin-left:auto;font-size:10.5px;font-weight:800;color:var(--accent);
+    background:var(--accentSoft);border-radius:999px;padding:3px 9px;letter-spacing:.02em}
+  textarea{
+    width:100%;border:1px solid var(--line);border-radius:12px;color:var(--ink);
+    background:repeating-linear-gradient(var(--card) 0 27px, var(--line2) 27px 28px);
+    font-family:inherit;font-size:16px;line-height:28px;padding:5px 11px;
+    resize:none;min-height:89px;max-height:230px;outline:none;display:block;
+  }
+  textarea::placeholder{color:var(--ink3)}
+  textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accentSoft)}
+  textarea.listening{border-color:var(--celadon);box-shadow:0 0 0 3px rgba(32,86,78,.14)}
+  .tip{margin:8px 2px 0;font-size:11px;line-height:1.45;color:var(--ink3)}
+  .tip.live{color:var(--celadon);font-weight:800}
+
+  /* 말해서 번역 */
+  .micRow{display:flex;gap:8px;margin-top:10px}
+  .micBtn{flex:1;min-height:52px;border-radius:14px;background:var(--celadon);color:var(--celadonInk);
+    font-weight:800;font-size:15.5px;display:flex;align-items:center;justify-content:center;gap:9px;
+    box-shadow:0 6px 16px rgba(32,86,78,.22)}
+  .micBtn .ico{font-size:19px;line-height:1}
+  .micBtn:active{transform:translateY(1px)}
+  .micBtn.rec{background:var(--accent);color:var(--accentInk);animation:pulse 1.4s ease-in-out infinite}
+  @keyframes pulse{
+    0%,100%{box-shadow:0 0 0 0 rgba(184,69,31,.34)}
+    50%{box-shadow:0 0 0 12px rgba(184,69,31,0)}
+  }
+  .rowBtns{display:flex;gap:8px;margin-top:8px}
+  .ghost{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);color:var(--ink2);
+    font-weight:700;font-size:13.5px;background:var(--card)}
+  .ghost:active{background:var(--accentSoft)}
+  .primary{flex:1;min-height:46px;border-radius:12px;background:var(--accent);color:var(--accentInk);
+    font-weight:800;font-size:15px;box-shadow:0 6px 16px rgba(184,69,31,.26)}
+  .primary:active{transform:translateY(1px)}
+  .primary[disabled]{opacity:.6;box-shadow:none}
+
+  /* 번역 결과 판 */
+  .plaque{background:var(--plaque);color:var(--plaqueInk);border-radius:14px;padding:11px 14px 13px;
+    min-height:134px;display:flex;flex-direction:column;gap:9px;
+    box-shadow:inset 0 0 0 1px var(--plaqueLine), 0 8px 20px rgba(0,0,0,.10)}
+  .plaqueTop{display:flex;align-items:center;gap:6px;font-size:10px;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--plaqueDim);font-weight:800}
+  .plaqueTop .fl{font-size:13px;letter-spacing:0}
+  .big{margin:0;font-size:clamp(24px,7.2vw,40px);line-height:1.33;font-weight:800;
+    letter-spacing:-.012em;overflow-wrap:anywhere;white-space:pre-wrap}
+  .big.empty{font-weight:600;font-size:clamp(14.5px,4.1vw,16.5px);line-height:1.5;color:var(--plaqueDim)}
+  .orig{margin:0;font-size:12.5px;line-height:1.45;color:var(--plaqueDim);
+    border-top:1px solid var(--plaqueLine);padding-top:8px;overflow-wrap:anywhere}
+
+  .actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+  @media (max-width:470px){ .actions{grid-template-columns:repeat(2,minmax(0,1fr))} }
+  .act{display:flex;align-items:center;justify-content:center;gap:4px;min-height:43px;border-radius:11px;
+    border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:12px;font-weight:800;
+    text-decoration:none;padding:0 5px;white-space:nowrap}
+  .act:active{background:var(--accentSoft)}
+  .act.dim{color:var(--ink3);border-style:dashed}
+  #listenBtn.on{background:var(--celadon);color:var(--celadonInk);border-color:transparent}
+
+  .autoRow{display:flex;align-items:center;gap:7px;margin-top:9px;font-size:11.5px;color:var(--ink2)}
+  .autoRow input{width:16px;height:16px;accent-color:var(--celadon);margin:0}
+
+  /* 사진 */
+  .photo{margin-top:12px;border-top:1px dashed var(--line);padding-top:11px}
+  .photoTop{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .ghost.small{min-height:38px;padding:0 13px;font-size:12.5px;border-radius:999px}
+  .photoHint{font-size:10.5px;color:var(--ink3)}
+  .thumbRow{display:flex;align-items:center;gap:10px;margin-top:9px;background:var(--paper);
+    border:1px solid var(--line);border-radius:12px;padding:8px}
+  #thumb{width:58px;height:58px;border-radius:9px;object-fit:cover;background:var(--line2);flex:0 0 auto}
+  .thumbMeta{display:flex;flex-direction:column;min-width:0;flex:1}
+  .fname{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fsize{font-size:10.5px;color:var(--ink3)}
+  .xBtn{font-size:11.5px;color:var(--accent);font-weight:800;padding:8px 6px;border-radius:8px;white-space:nowrap}
+  .shareAll{margin-top:9px;width:100%;min-height:47px;border-radius:12px;background:var(--celadon);
+    color:var(--celadonInk);font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px}
+  .shareAll:active{transform:translateY(1px)}
+  .note{margin:8px 0 0;font-size:11.5px;line-height:1.5;color:var(--ink2);
+    background:var(--accentSoft);border-radius:10px;padding:8px 10px}
+
+  /* 자주 쓰는 문구 */
+  .secHead{display:flex;align-items:baseline;gap:8px;margin:2px 2px -2px}
+  .secHead h2{font-size:15px}
+  .secNote{margin-left:auto;font-size:10.5px;color:var(--ink3)}
+  .presetList{display:grid;gap:7px;margin-top:8px}
+  .preset{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;align-items:center;
+    text-align:left;background:var(--card);border:1px solid var(--line);border-radius:13px;
+    padding:10px 11px;box-shadow:var(--soft)}
+  .preset:active{background:var(--accentSoft)}
+  .pNum{font-size:10px;color:var(--accent);font-weight:700;align-self:start;padding-top:3px;letter-spacing:.03em}
+  .pMain{display:block;font-size:13.5px;font-weight:700;line-height:1.35}
+  .pSub{display:block;font-size:11.5px;color:var(--ink2);margin-top:2px;line-height:1.35}
+  .pGo{font-size:14px;opacity:.75;align-self:center}
+
+  /* 최근 기록 */
+  .histList{margin-top:6px}
+  .hrow{display:grid;grid-template-columns:38px minmax(0,1fr);gap:8px;width:100%;text-align:left;
+    padding:9px 2px;border-bottom:1px solid var(--line2)}
+  .hrow:last-child{border-bottom:0}
+  .hrow:active{background:var(--accentSoft);border-radius:8px}
+  .ht{font-size:10px;color:var(--ink3);padding-top:3px;letter-spacing:.02em}
+  .hMain{display:block;font-size:12.8px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hSub{display:block;font-size:11.8px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+  .empty{margin:12px 2px;font-size:12px;color:var(--ink3);text-align:center}
+
+  /* 연락처 시트 */
+  .veil{position:fixed;inset:0;z-index:40;background:rgba(24,18,10,.42);opacity:0;pointer-events:none;
+    transition:opacity .2s;backdrop-filter:blur(2px)}
+  .veil.on{opacity:1;pointer-events:auto}
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--card);
+    border-radius:20px 20px 0 0;border-top:1px solid var(--line);
+    padding:10px 16px calc(16px + env(safe-area-inset-bottom));max-height:86vh;overflow:auto;
+    transform:translateY(103%);transition:transform .24s ease;box-shadow:0 -14px 40px rgba(0,0,0,.28)}
+  .sheet.on{transform:translateY(0)}
+  @media (min-width:700px){
+    .sheet{left:50%;right:auto;width:440px;bottom:22px;border-radius:20px}
+    .sheet{transform:translate(-50%,103%)}
+    .sheet.on{transform:translate(-50%,0)}
+  }
+  .grab{width:38px;height:4px;border-radius:99px;background:var(--line);margin:0 auto 10px}
+  .sheet h3{font-size:16px;margin:0 0 3px}
+  .sheetNote{margin:0 0 10px;font-size:11px;color:var(--ink3)}
+  .cRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;
+    padding:9px 0;border-bottom:1px solid var(--line2)}
+  .cRow.sel{background:var(--accentSoft);border-radius:11px;padding:9px 9px;border-bottom-color:transparent}
+  .cMain{display:flex;flex-direction:column;gap:5px;min-width:0}
+  .cName{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:800;text-align:left}
+  .selTag{font-size:9.5px;font-weight:800;color:var(--accent);letter-spacing:.06em}
+  .phoneIn{border:1px solid var(--line);border-radius:9px;background:var(--paper);padding:7px 9px;
+    font-size:13px;color:var(--ink);width:100%;font-family:"JetBrains Mono",ui-monospace,monospace}
+  .phoneIn:focus{outline:none;border-color:var(--accent)}
+  .cDel{font-size:11px;color:var(--ink3);font-weight:700;padding:8px 7px;white-space:nowrap}
+  .cDel.warn{color:var(--accent)}
+  .addBox{margin-top:12px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px}
+  .addBox .fields{display:grid;gap:7px}
+  .addBox input{border:1px solid var(--line);border-radius:9px;background:var(--card);
+    padding:8px 10px;font-size:13.5px;color:var(--ink);width:100%;font-family:inherit}
+  .addBox input:focus{outline:none;border-color:var(--accent)}
+  .addBox .phoneIn{font-family:"JetBrains Mono",ui-monospace,monospace;background:var(--card)}
+  .addBtn{margin-top:8px;width:100%;min-height:40px;border-radius:10px;border:1px dashed var(--line);
+    font-weight:800;font-size:13px;color:var(--accent)}
+  .doneBtn{margin-top:14px;width:100%;min-height:46px;border-radius:12px;background:var(--accent);
+    color:var(--accentInk);font-weight:800;font-size:14.5px}
+
+  .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));z-index:60;
+    transform:translate(-50%,14px);background:var(--ink);color:var(--paper);
+    font-size:12.5px;font-weight:700;padding:10px 17px;border-radius:999px;max-width:88vw;text-align:center;
+    opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;box-shadow:0 10px 28px rgba(0,0,0,.32)}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  .big,.orig,.hMain,.hSub{-webkit-user-select:text;user-select:text}
+  #copyArea{width:100%;min-height:150px;border:1px solid var(--line);border-radius:12px;
+    background:var(--paper);color:var(--ink);font-family:inherit;font-size:16px;line-height:1.6;
+    padding:10px 12px;resize:vertical;-webkit-user-select:text;user-select:text}
+  #copyArea:focus{outline:none;border-color:var(--accent)}
+  body.locked{overflow:hidden}
+  .foot{margin:6px 2px 0;text-align:center;font-size:10.5px;color:var(--ink3);line-height:1.6}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <span class="eyebrow">KYSPC · 소통 카드</span>
+    <h1 class="display">한·스페인어 소통</h1>
+  </div>
+  <button class="recipient" id="recipientBtn" aria-label="받는 사람 바꾸기">
+    <span class="ava" id="ava">T</span>
+    <span class="who">
+      <span class="name" id="recName">토마스</span>
+      <span class="num mono" id="recPhone">571-383-8851</span>
+    </span>
+    <span class="pencil">✎</span>
+  </button>
+</header>
+
+<main class="wrap">
+
+  <!-- 방향 -->
+  <section class="card" id="dirBox">
+    <div class="seg" id="dirSeg">
+      <button class="segBtn on" data-dir="ko2es"><span class="fl">🇰🇷</span><span>한국어</span></button>
+      <button class="swapBtn" id="swapBtn" aria-label="번역 방향 바꾸기">⇄</button>
+      <button class="segBtn" data-dir="es2ko"><span class="fl">🇪🇸</span><span>스페인어</span></button>
+    </div>
+    <p class="dirHint" id="dirHint">한국어로 말하거나 쓰면 스페인어로 번역합니다.</p>
+  </section>
+
+  <!-- 입력 -->
+  <section class="card" id="inputCard">
+    <div class="cardHead">
+      <span class="lab">내가 할 말</span>
+      <span class="chip" id="inputChip">한국어</span>
+    </div>
+    <textarea id="ta" rows="3" placeholder="한국어로 입력하세요" autocomplete="off" spellcheck="false"></textarea>
+
+    <div class="micRow">
+      <button class="micBtn" id="micBtn"><span class="ico" id="micIco">🎤</span><span id="micLabel">말해서 번역</span></button>
+    </div>
+    <p class="tip" id="micTip">마이크를 누르고 말하면 알아서 듣고 번역합니다.</p>
+
+    <div class="rowBtns">
+      <button class="ghost" id="clearBtn">지우기</button>
+      <button class="primary" id="trBtn">번역하기</button>
+    </div>
+  </section>
+
+  <!-- 결과 -->
+  <section class="card" id="resultCard">
+    <div class="cardHead">
+      <span class="lab">번역</span>
+      <span class="chip" id="resultChip">한국어 → 스페인어</span>
+    </div>
+    <div class="plaque">
+      <div class="plaqueTop"><span class="fl" id="plaqueFlag">🇪🇸</span><span id="plaqueLang">스페인어</span></div>
+      <p class="big empty" id="bigText">번역 결과가 여기에 크게 나옵니다.</p>
+      <p class="orig" id="origText" hidden></p>
+    </div>
+    <div class="actions">
+      <button class="act" id="listenBtn">🔊 듣기</button>
+      <a class="act dim" id="smsBtn" href="#" data-need="phone">💬 문자 보내기</a>
+      <a class="act dim" id="waBtn" href="#" data-need="phone" target="_blank" rel="noopener">📱 WhatsApp</a>
+      <button class="act" id="copyBtn">📋 복사</button>
+    </div>
+    <label class="autoRow"><input type="checkbox" id="autoSpeak"> 번역되면 스페인어를 바로 읽어 줍니다</label>
+
+    <div class="photo">
+      <div class="photoTop">
+        <button class="ghost small" id="pickPhoto">📷 사진 첨부</button>
+        <span class="photoHint">사진은 서버로 올라가지 않습니다</span>
+      </div>
+      <div class="thumbRow" id="thumbRow" hidden>
+        <img id="thumb" alt="첨부한 사진">
+        <div class="thumbMeta">
+          <span class="fname" id="photoName"></span>
+          <span class="fsize mono" id="photoSize"></span>
+        </div>
+        <button class="xBtn" id="removePhoto">× 제거</button>
+      </div>
+      <button class="shareAll" id="shareAll" hidden>📤 사진+번역 함께 공유</button>
+      <p class="note" id="photoNote" hidden></p>
+      <input type="file" id="photoInput" accept="image/*" hidden>
+    </div>
+  </section>
+
+  <!-- 자주 쓰는 문구 -->
+  <section id="presets">
+    <div class="secHead">
+      <h2 class="display">자주 쓰는 문구</h2>
+      <span class="secNote">누르면 바로 번역돼요</span>
+    </div>
+    <div class="presetList" id="presetList"></div>
+  </section>
+
+  <!-- 최근 기록 -->
+  <section class="card" id="history">
+    <div class="secHead">
+      <h2 class="display">최근 기록</h2>
+      <button class="secNote" id="clearHist" style="margin-left:auto">비우기</button>
+    </div>
+    <div class="histList" id="histList"></div>
+  </section>
+
+  <p class="foot">만든이 KYSPC · 문의 목사님<br>이 화면은 이 기기에만 기록을 저장합니다.</p>
+
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="veil" id="veil"></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="연락처">
+  <div class="grab"></div>
+  <h3 class="display">연락처</h3>
+  <p class="sheetNote">전화번호는 이 기기에만 저장되고, 문자·WhatsApp 보낼 때 쓰입니다.</p>
+  <div id="contactList"></div>
+  <div class="addBox">
+    <div class="fields">
+      <input id="newName" placeholder="이름 (예: 마리아)" autocomplete="off">
+      <input id="newPhone" class="phoneIn" inputmode="tel" placeholder="전화번호 (예: 571-000-0000)" autocomplete="off">
+    </div>
+    <button class="addBtn" id="addContact">＋ 연락처 추가</button>
+  </div>
+  <button class="doneBtn" id="closeSheet">닫기</button>
+</div>
+
+<div class="sheet" id="copySheet" role="dialog" aria-label="복사할 문구">
+  <div class="grab"></div>
+  <h3 class="display">복사할 문구</h3>
+  <p class="sheetNote">문구를 길게 눌러 선택한 뒤 복사해 주세요.</p>
+  <textarea id="copyArea" readonly></textarea>
+  <button class="doneBtn" id="closeCopy">닫기</button>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ══════════════════════════════════════════════════════════
+     번역 백엔드 — pd@kychurch.com Apps Script 웹앱
+     POST(JSON) 우선, 막히면 JSONP(GET)로 넘어갑니다.
+     ══════════════════════════════════════════════════════════ */
+  var API = "https://script.google.com/macros/s/AKfycbxQxyjFx95fiR67OVTtCETPXmeIyqrLnwgWtSFwxd_Bm-7pMHcSUXa7N2eP-d6whQDA/exec";
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  var store = {
+    get: function (key, fallback) {
+      try {
+        var raw = localStorage.getItem(key);
+        return raw === null ? fallback : JSON.parse(raw);
+      } catch (e) { return fallback; }
+    },
+    set: function (key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+    }
+  };
+
+  var DEFAULT_CONTACT = { id: "tomas", name: "토마스", phone: "571-383-8851" };
+
+  var FALLBACK_PRESETS = [
+    { id: "cafeteria", ko: "카페테리아 테이블과 의자를 정리해 주세요.", es: "Por favor, organice las mesas y sillas de la cafetería." },
+    { id: "thanks", ko: "오늘 수고하셨습니다. 감사합니다.", es: "Muchas gracias por su trabajo hoy." },
+    { id: "tomorrow", ko: "내일 몇 시에 오시나요?", es: "¿A qué hora viene mañana?" },
+    { id: "sanctuary", ko: "본당으로 와 주실 수 있나요?", es: "¿Podría venir al santuario principal?" },
+    { id: "confirm", ko: "확인했습니다. 감사합니다.", es: "Confirmado. Muchas gracias." }
+  ];
+
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+
+  var S = {
+    dir: "ko2es",
+    contacts: [],
+    selected: "",
+    presets: [],
+    text: "",
+    translated: "",
+    resultDir: "ko2es",
+    photo: null,
+    photoUrl: "",
+    history: [],
+    busy: false,
+    clearArmed: false,
+    histArmed: false,
+    rec: null,
+    listening: false,
+    recFinal: "",
+    speakLang: "",
+    speaking: false
+  };
+
+  /* ─────────────────────────── 연락처 */
+
+  function currentContact() {
+    for (var i = 0; i < S.contacts.length; i++) {
+      if (S.contacts[i].id === S.selected) return S.contacts[i];
+    }
+    return S.contacts[0] || { id: "none", name: "", phone: "" };
+  }
+
+  function digitsOf(phone) {
+    return String(phone || "").replace(/[^0-9]/g, "");
+  }
+
+  function prettyPhone(phone) {
+    var d = digitsOf(phone);
+    if (d.length === 11 && d.charAt(0) === "1") d = d.slice(1);
+    if (d.length === 10) return d.slice(0, 3) + "-" + d.slice(3, 6) + "-" + d.slice(6);
+    return String(phone || "");
+  }
+
+  function smsNumber(d) {
+    if (d.length === 10) return "+1" + d;
+    if (d.length === 11 && d.charAt(0) === "1") return "+" + d;
+    return "+" + d;
+  }
+
+  function waNumber(d) {
+    if (d.length === 10) return "1" + d;
+    return d;
+  }
+
+  function saveContacts() { store.set("kyspc_es_contacts", S.contacts); }
+
+  function initContacts() {
+    var saved = store.get("kyspc_es_contacts", null);
+    if (Array.isArray(saved) && saved.length) {
+      S.contacts = saved.filter(function (c) { return c && typeof c === "object" && c.name; })
+        .map(function (c) {
+          return {
+            id: c.id || ("c" + Math.random().toString(36).slice(2, 8)),
+            name: String(c.name),
+            phone: String(c.phone || "")
+          };
+        });
+    }
+    if (!S.contacts.length) {
+      S.contacts = [{ id: DEFAULT_CONTACT.id, name: DEFAULT_CONTACT.name, phone: DEFAULT_CONTACT.phone }];
+      saveContacts();
+    }
+    var sel = store.get("kyspc_es_selected", S.contacts[0].id);
+    var found = null;
+    S.contacts.forEach(function (c) { if (c.id === sel) found = c; });
+    S.selected = found ? found.id : S.contacts[0].id;
+    if (S.selected !== sel) store.set("kyspc_es_selected", S.selected);
+  }
+
+  function renderRecipient() {
+    var c = currentContact();
+    $("recName").textContent = c.name || "연락처";
+    var numEl = $("recPhone");
+    numEl.textContent = c.phone ? prettyPhone(c.phone) : "번호 넣기";
+    numEl.classList.toggle("missing", !c.phone);
+    $("ava").textContent = (c.name || "?").trim().charAt(0).toUpperCase() || "?";
+  }
+
+  function renderContactList() {
+    var box = $("contactList");
+    box.innerHTML = "";
+    S.contacts.forEach(function (c) {
+      var row = document.createElement("div");
+      row.className = "cRow" + (c.id === S.selected ? " sel" : "");
+
+      var main = document.createElement("div");
+      main.className = "cMain";
+
+      var nameRow = document.createElement("button");
+      nameRow.className = "cName";
+      var nm = document.createElement("span");
+      nm.textContent = c.name || "(이름 없음)";
+      nameRow.appendChild(nm);
+      if (c.id === S.selected) {
+        var tag = document.createElement("span");
+        tag.className = "selTag";
+        tag.textContent = "지금 받는 사람";
+        nameRow.appendChild(tag);
+      }
+      nameRow.addEventListener("click", function () {
+        S.selected = c.id;
+        store.set("kyspc_es_selected", c.id);
+        renderRecipient(); renderContactList(); updateLinks(); closeSheets();
+      });
+
+      var phone = document.createElement("input");
+      phone.className = "phoneIn";
+      phone.type = "tel";
+      phone.inputMode = "tel";
+      phone.value = c.phone || "";
+      phone.placeholder = "전화번호";
+      phone.addEventListener("input", function () {
+        c.phone = phone.value;
+        saveContacts(); renderRecipient(); updateLinks();
+      });
+
+      main.appendChild(nameRow);
+      main.appendChild(phone);
+
+      var del = document.createElement("button");
+      del.className = "cDel";
+      del.textContent = "삭제";
+      del.addEventListener("click", function () {
+        if (!del.classList.contains("warn")) {
+          del.classList.add("warn");
+          del.textContent = "정말 삭제?";
+          setTimeout(function () {
+            del.classList.remove("warn");
+            del.textContent = "삭제";
+          }, 2600);
+          return;
+        }
+        if (S.contacts.length <= 1) { toast("연락처는 하나 이상 있어야 해요."); return; }
+        S.contacts = S.contacts.filter(function (x) { return x.id !== c.id; });
+        if (S.selected === c.id) S.selected = S.contacts[0].id;
+        saveContacts();
+        store.set("kyspc_es_selected", S.selected);
+        renderRecipient(); renderContactList(); updateLinks();
+      });
+
+      row.appendChild(main);
+      row.appendChild(del);
+      box.appendChild(row);
+    });
+  }
+
+  function addContact() {
+    var name = $("newName").value.trim();
+    var phone = $("newPhone").value.trim();
+    if (!name) { toast("이름을 먼저 넣어 주세요."); $("newName").focus(); return; }
+    var id = "c" + Date.now().toString(36);
+    S.contacts.push({ id: id, name: name, phone: phone });
+    S.selected = id;
+    saveContacts();
+    store.set("kyspc_es_selected", id);
+    $("newName").value = ""; $("newPhone").value = "";
+    renderRecipient(); renderContactList(); updateLinks();
+    toast(name + " 님을 받는 사람으로 두었어요.");
+  }
+
+  /* ─────────────────────────── 시트 */
+
+  function openSheet() {
+    renderContactList();
+    $("veil").classList.add("on");
+    $("sheet").classList.add("on");
+    document.body.classList.add("locked");
+  }
+  function closeSheets() {
+    $("veil").classList.remove("on");
+    $("sheet").classList.remove("on");
+    $("copySheet").classList.remove("on");
+    document.body.classList.remove("locked");
+  }
+
+  function offerCopyFallback(text) {
+    $("copyArea").value = text || "";
+    $("veil").classList.add("on");
+    $("copySheet").classList.add("on");
+    document.body.classList.add("locked");
+    setTimeout(function () {
+      try { $("copyArea").focus(); $("copyArea").select(); } catch (e) {}
+    }, 140);
+  }
+
+  /* ─────────────────────────── 방향 */
+
+  function otherDir(d) { return d === "ko2es" ? "es2ko" : "ko2es"; }
+
+  function setDir(dir, keepResult) {
+    S.dir = dir;
+    var buttons = document.querySelectorAll("#dirSeg .segBtn");
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].classList.toggle("on", buttons[i].getAttribute("data-dir") === dir);
+    }
+    var srcLabel = dir === "ko2es" ? "한국어" : "스페인어";
+    var tgtLabel = dir === "ko2es" ? "스페인어" : "한국어";
+    $("dirHint").textContent = srcLabel + "로 말하거나 쓰면 " + tgtLabel + "로 번역합니다.";
+    $("inputChip").textContent = srcLabel;
+    $("ta").placeholder = dir === "ko2es" ? "한국어로 입력하세요" : "Escribe en español";
+    $("micLabel").textContent = dir === "ko2es" ? "한국어로 말해서 번역" : "Hablar en español";
+    store.set("kyspc_es_dir", dir);
+    if (!keepResult) clearResult();
+  }
+
+  function swapDir() {
+    setDir(otherDir(S.dir));
+    renderPresets();
+  }
+
+  /* ─────────────────────────── 결과 */
+
+  function dirLabel(dir) { return dir === "ko2es" ? "한국어" : "스페인어"; }
+  function targetLabel(dir) { return dir === "ko2es" ? "스페인어" : "한국어"; }
+  function targetFlag(dir) { return dir === "ko2es" ? "🇪🇸" : "🇰🇷"; }
+
+  function showResult(item) {
+    S.text = item.text;
+    S.translated = item.translated;
+    S.resultDir = item.dir;
+    $("resultChip").textContent = dirLabel(item.dir) + " → " + targetLabel(item.dir);
+    $("plaqueFlag").textContent = targetFlag(item.dir);
+    $("plaqueLang").textContent = targetLabel(item.dir);
+    var big = $("bigText");
+    big.textContent = item.translated;
+    big.classList.remove("empty");
+    var orig = $("origText");
+    orig.textContent = item.text;
+    orig.hidden = false;
+    updateLinks();
+  }
+
+  function paintEmptyPlaque() {
+    $("resultChip").textContent = dirLabel(S.dir) + " → " + targetLabel(S.dir);
+    $("plaqueFlag").textContent = targetFlag(S.dir);
+    $("plaqueLang").textContent = targetLabel(S.dir);
+  }
+
+  function clearResult() {
+    S.text = ""; S.translated = "";
+    var big = $("bigText");
+    big.textContent = "번역 결과가 여기에 크게 나옵니다.";
+    big.classList.add("empty");
+    $("origText").hidden = true;
+    $("origText").textContent = "";
+    paintEmptyPlaque();
+    stopSpeak();
+    updateLinks();
+    renderPhoto();
+  }
+
+  function updateLinks() {
+    var d = digitsOf(currentContact().phone);
+    var body = S.translated || "";
+    var sms = $("smsBtn"), wa = $("waBtn");
+    if (d && body) {
+      sms.href = "sms:" + smsNumber(d) + "?body=" + encodeURIComponent(body);
+      wa.href = "https://wa.me/" + waNumber(d) + "?text=" + encodeURIComponent(body);
+      sms.classList.remove("dim");
+      wa.classList.remove("dim");
+    } else {
+      sms.href = "#";
+      wa.href = "#";
+      sms.classList.add("dim");
+      wa.classList.add("dim");
+    }
+  }
+
+  /* ─────────────────────────── 번역 */
+
+  function setBusy(busy) {
+    S.busy = busy;
+    var b = $("trBtn");
+    b.disabled = busy;
+    b.textContent = busy ? "번역 중…" : "번역하기";
+  }
+
+  function apiPost(text, sl, tl) {
+    return fetch(API, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ text: text, sl: sl, tl: tl }),
+      redirect: "follow"
+    }).then(function (res) {
+      return res.text();
+    }).then(function (raw) {
+      var data = JSON.parse(raw);
+      if (!data || !data.ok) throw new Error((data && data.error) || "translate_failed");
+      return data.translated;
+    });
+  }
+
+  var jsonpSeq = 0;
+  function apiJsonp(text, sl, tl) {
+    return new Promise(function (resolve, reject) {
+      var name = "__kyspcEs" + (++jsonpSeq);
+      var script = document.createElement("script");
+      var done = false;
+      var timer = setTimeout(function () { finish(new Error("timeout")); }, 15000);
+
+      function finish(err, value) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        try { delete window[name]; } catch (e) { window[name] = undefined; }
+        if (script.parentNode) script.parentNode.removeChild(script);
+        if (err) reject(err); else resolve(value);
+      }
+
+      window[name] = function (data) {
+        if (data && data.ok && data.translated) finish(null, data.translated);
+        else finish(new Error((data && data.error) || "translate_failed"));
+      };
+      script.onerror = function () { finish(new Error("network")); };
+      script.src = API +
+        "?q=" + encodeURIComponent(text) +
+        "&sl=" + encodeURIComponent(sl) +
+        "&tl=" + encodeURIComponent(tl) +
+        "&callback=" + name;
+      document.body.appendChild(script);
+    });
+  }
+
+  function translateApi(text, sl, tl) {
+    return apiPost(text, sl, tl).catch(function () {
+      return apiJsonp(text, sl, tl);
+    });
+  }
+
+  function doTranslate(textOverride) {
+    if (S.busy) return;
+    var text = (typeof textOverride === "string" ? textOverride : $("ta").value).trim();
+    if (!text) { toast("번역할 문장을 먼저 입력해 주세요."); $("ta").focus(); return; }
+    var dir = S.dir;
+    var source = dir === "ko2es" ? "ko" : "es";
+    var target = dir === "ko2es" ? "es" : "ko";
+    setBusy(true);
+    translateApi(text, source, target).then(function (translated) {
+      showResult({ text: text, translated: translated, dir: dir });
+      remember({ text: text, translated: translated, dir: dir });
+      if ($("autoSpeak").checked) speak(translated, target);
+      $("resultCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }).catch(function () {
+      toast("번역을 못 했어요. 인터넷을 확인하고 다시 눌러 주세요.");
+    }).then(function () {
+      setBusy(false);
+    });
+  }
+
+  /* ─────────────────────────── 말해서 번역 */
+
+  function setListening(on) {
+    S.listening = on;
+    var btn = $("micBtn");
+    btn.classList.toggle("rec", on);
+    $("micIco").textContent = on ? "⏹" : "🎤";
+    $("micLabel").textContent = on
+      ? "듣는 중 … (누르면 멈춤)"
+      : (S.dir === "ko2es" ? "한국어로 말해서 번역" : "Hablar en español");
+    $("ta").classList.toggle("listening", on);
+    var tip = $("micTip");
+    tip.classList.toggle("live", on);
+    tip.textContent = on
+      ? "듣고 있습니다. 말씀을 마치면 자동으로 번역합니다."
+      : "마이크를 누르고 말하면 알아서 듣고 번역합니다.";
+  }
+
+  function stopVoice() {
+    if (S.rec) {
+      try { S.rec.onend = null; S.rec.stop(); } catch (e) {}
+      S.rec = null;
+    }
+    setListening(false);
+  }
+
+  function startVoice() {
+    if (S.listening) { stopVoice(); return; }
+    if (!SR) {
+      toast("이 브라우저는 마이크 인식을 지원하지 않아요. 크롬·사파리에서 열어 주세요.");
+      return;
+    }
+    if (!window.isSecureContext) {
+      toast("마이크는 https 주소에서만 쓸 수 있어요.");
+      return;
+    }
+    stopSpeak();
+    S.recFinal = "";
+    var rec;
+    try { rec = new SR(); } catch (e) { toast("마이크를 열지 못했어요."); return; }
+    S.rec = rec;
+    rec.lang = S.dir === "ko2es" ? "ko-KR" : "es-US";
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.maxAlternatives = 1;
+
+    rec.onstart = function () { setListening(true); };
+
+    rec.onresult = function (event) {
+      var finalText = "";
+      var interim = "";
+      for (var i = 0; i < event.results.length; i++) {
+        var chunk = event.results[i][0].transcript;
+        if (event.results[i].isFinal) finalText += chunk;
+        else interim += chunk;
+      }
+      if (finalText) S.recFinal = (S.recFinal ? S.recFinal + " " : "") + finalText.trim();
+      var shown = (S.recFinal + " " + interim).trim();
+      $("ta").value = shown;
+      textareaGrow();
+    };
+
+    rec.onerror = function (event) {
+      var code = event && event.error;
+      if (code === "not-allowed" || code === "service-not-allowed") {
+        toast("마이크 권한이 막혀 있어요. 주소창 옆 자물쇠에서 마이크를 허용해 주세요.");
+      } else if (code === "no-speech") {
+        toast("소리가 들리지 않았어요. 다시 말씀해 주세요.");
+      } else if (code === "audio-capture") {
+        toast("마이크를 찾지 못했어요.");
+      } else if (code !== "aborted") {
+        toast("음성 인식이 멈췄어요. 다시 눌러 주세요.");
+      }
+    };
+
+    rec.onend = function () {
+      setListening(false);
+      S.rec = null;
+      var text = S.recFinal.trim();
+      S.recFinal = "";
+      if (text) doTranslate(text);
+    };
+
+    try {
+      rec.start();
+    } catch (e) {
+      S.rec = null;
+      toast("마이크를 열지 못했어요. 잠시 뒤 다시 눌러 주세요.");
+    }
+  }
+
+  /* ─────────────────────────── 듣기 (브라우저 음성) */
+
+  function pickVoice(lang) {
+    if (!window.speechSynthesis) return null;
+    var voices = window.speechSynthesis.getVoices() || [];
+    var prefix = lang.charAt(0);
+    var exact = [];
+    var loose = [];
+    for (var i = 0; i < voices.length; i++) {
+      var v = voices[i];
+      var vl = String(v.lang || "").toLowerCase();
+      if (vl === lang.toLowerCase()) exact.push(v);
+      else if (vl.indexOf(prefix) === 0) loose.push(v);
+    }
+    if (exact.length) return exact[0];
+    if (loose.length) return loose[0];
+    return null;
+  }
+
+  function setListen(on) {
+    var b = $("listenBtn");
+    b.classList.toggle("on", on);
+    b.textContent = on ? "⏸ 멈추기" : "🔊 듣기";
+    S.speaking = on;
+  }
+
+  function stopSpeak() {
+    S.speaking = false;
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+    setListen(false);
+  }
+
+  function speak(text, langCode) {
+    if (!text) return;
+    if (!window.speechSynthesis) {
+      toast("이 브라우저는 음성 읽기를 지원하지 않아요.");
+      return;
+    }
+    stopSpeak();
+    var lang = langCode === "es" ? "es-US" : "ko-KR";
+    var utter = new SpeechSynthesisUtterance(text);
+    utter.lang = lang;
+    var voice = pickVoice(lang) || pickVoice(langCode === "es" ? "es-ES" : "ko");
+    if (voice) utter.voice = voice;
+    utter.rate = langCode === "es" ? 0.95 : 1;
+    utter.pitch = 1;
+    utter.onend = function () { setListen(false); };
+    utter.onerror = function () { setListen(false); };
+    setListen(true);
+    try {
+      window.speechSynthesis.speak(utter);
+    } catch (e) {
+      setListen(false);
+      toast("음성을 틀지 못했어요.");
+    }
+  }
+
+  function toggleListen() {
+    if (S.speaking) { stopSpeak(); return; }
+    if (!S.translated) { toast("먼저 문장을 번역해 주세요."); return; }
+    speak(S.translated, S.resultDir === "ko2es" ? "es" : "ko");
+  }
+
+  if (window.speechSynthesis) {
+    try {
+      window.speechSynthesis.onvoiceschanged = function () { window.speechSynthesis.getVoices(); };
+      window.speechSynthesis.getVoices();
+    } catch (e) {}
+  }
+
+  /* ─────────────────────────── 복사 */
+
+  function legacyCopy(text) {
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "-1000px";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) { return false; }
+  }
+
+  function copyText(value) {
+    var text = value || S.translated || "";
+    if (!text) return Promise.resolve(false);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(function () {
+        return true;
+      }).catch(function () {
+        return Promise.resolve(legacyCopy(text));
+      });
+    }
+    return Promise.resolve(legacyCopy(text));
+  }
+
+  /* ─────────────────────────── 사진 */
+
+  function prettySize(bytes) {
+    if (!bytes && bytes !== 0) return "";
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + " KB";
+    return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+  }
+
+  function renderPhoto() {
+    var has = !!S.photo;
+    $("thumbRow").hidden = !has;
+    $("shareAll").hidden = !has;
+    $("pickPhoto").textContent = has ? "📷 다른 사진" : "📷 사진 첨부";
+    if (!has) { $("photoNote").hidden = true; $("photoNote").textContent = ""; }
+  }
+
+  function attachPhoto(file) {
+    if (!file) return;
+    if (file.type && file.type.indexOf("image/") !== 0) {
+      toast("사진 파일만 첨부할 수 있어요.");
+      return;
+    }
+    clearPhoto();
+    S.photo = file;
+    S.photoUrl = URL.createObjectURL(file);
+    $("thumb").src = S.photoUrl;
+    $("photoName").textContent = file.name || "사진";
+    $("photoSize").textContent = prettySize(file.size);
+    renderPhoto();
+  }
+
+  function clearPhoto() {
+    if (S.photoUrl) {
+      try { URL.revokeObjectURL(S.photoUrl); } catch (e) {}
+    }
+    S.photo = null;
+    S.photoUrl = "";
+    $("thumb").removeAttribute("src");
+    $("photoName").textContent = "";
+    $("photoSize").textContent = "";
+  }
+
+  function showPhotoNote(text) {
+    var el = $("photoNote");
+    el.textContent = text;
+    el.hidden = false;
+  }
+
+  function sharePhoto() {
+    if (!S.photo) { toast("먼저 사진을 첨부해 주세요."); return; }
+    var file = S.photo;
+    var text = S.translated || "";
+    var filesOk = false;
+    try {
+      filesOk = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+    } catch (e) { filesOk = false; }
+
+    if (navigator.share && filesOk) {
+      var payload = text ? { files: [file], text: text } : { files: [file] };
+      navigator.share(payload).then(function () {
+        toast("공유 창을 열었어요.");
+      }).catch(function (err) {
+        if (err && err.name === "AbortError") return;
+        navigator.share({ files: [file] }).then(function () {
+          copyText(text).then(function (copied) {
+            toast(copied ? "사진을 공유했어요 · 문구는 복사해 두었어요." : "사진을 공유했어요.");
+          });
+        }).catch(function (err2) {
+          if (err2 && err2.name === "AbortError") return;
+          copyText(text).then(function (copied) {
+            showPhotoNote("이 화면에서는 사진을 바로 넘기지 못했어요. 문자 앱에서 사진을 첨부해 주세요." +
+              (copied ? " 번역 문구는 복사해 두었습니다." : ""));
+            if (!copied) offerCopyFallback(text);
+          });
+        });
+      });
+      return;
+    }
+
+    copyText(text).then(function (copied) {
+      showPhotoNote("이 화면에서는 사진을 바로 넘기지 못해요. 문자 앱에서 사진을 첨부해 주세요." +
+        (copied ? " (번역 문구는 복사해 두었습니다)" : ""));
+      if (!copied) offerCopyFallback(text);
+    });
+  }
+
+  /* ─────────────────────────── 자주 쓰는 문구 */
+
+  function renderPresets() {
+    var list = $("presetList");
+    list.innerHTML = "";
+    var ko2es = S.dir === "ko2es";
+    S.presets.forEach(function (p, i) {
+      var btn = document.createElement("button");
+      btn.className = "preset";
+
+      var num = document.createElement("span");
+      num.className = "pNum mono";
+      num.textContent = ("0" + (i + 1)).slice(-2);
+
+      var body = document.createElement("span");
+      body.className = "pBody";
+      var main = document.createElement("span");
+      main.className = "pMain";
+      main.textContent = ko2es ? p.ko : p.es;
+      var sub = document.createElement("span");
+      sub.className = "pSub";
+      sub.textContent = ko2es ? p.es : p.ko;
+      body.appendChild(main);
+      body.appendChild(sub);
+
+      var go = document.createElement("span");
+      go.className = "pGo";
+      go.textContent = ko2es ? "🇪🇸" : "🇰🇷";
+
+      btn.appendChild(num);
+      btn.appendChild(body);
+      btn.appendChild(go);
+
+      btn.addEventListener("click", function () {
+        var src = ko2es ? p.ko : p.es;
+        var tgt = ko2es ? p.es : p.ko;
+        $("ta").value = src;
+        textareaGrow();
+        showResult({ text: src, translated: tgt, dir: S.dir });
+        remember({ text: src, translated: tgt, dir: S.dir });
+      });
+
+      list.appendChild(btn);
+    });
+  }
+
+  /* ─────────────────────────── 최근 기록 */
+
+  function timeLabel(ts) {
+    try {
+      var d = new Date(ts);
+      var h = d.getHours(), m = d.getMinutes();
+      var ap = h < 12 ? "오전" : "오후";
+      h = h % 12; if (h === 0) h = 12;
+      return ap + " " + h + ":" + ("0" + m).slice(-2);
+    } catch (e) { return ""; }
+  }
+
+  function remember(item) {
+    var entry = { text: item.text, translated: item.translated, dir: item.dir, t: Date.now() };
+    S.history = [entry].concat(S.history.filter(function (h) {
+      return !(h.text === entry.text && h.translated === entry.translated);
+    })).slice(0, 15);
+    store.set("kyspc_es_history", S.history);
+    renderHistory();
+  }
+
+  function renderHistory() {
+    var box = $("histList");
+    box.innerHTML = "";
+    if (!S.history.length) {
+      var p = document.createElement("p");
+      p.className = "empty";
+      p.textContent = "아직 보낸 기록이 없습니다.";
+      box.appendChild(p);
+      return;
+    }
+    S.history.forEach(function (h) {
+      var row = document.createElement("button");
+      row.className = "hrow";
+
+      var t = document.createElement("span");
+      t.className = "ht mono";
+      t.textContent = timeLabel(h.t);
+
+      var body = document.createElement("span");
+      body.style.minWidth = "0";
+      var main = document.createElement("span");
+      main.className = "hMain";
+      main.textContent = h.text;
+      var sub = document.createElement("span");
+      sub.className = "hSub";
+      sub.textContent = (h.dir === "ko2es" ? "🇪🇸 " : "🇰🇷 ") + h.translated;
+      body.appendChild(main);
+      body.appendChild(sub);
+
+      row.appendChild(t);
+      row.appendChild(body);
+      row.addEventListener("click", function () {
+        var dir = h.dir === "ko2es" || h.dir === "es2ko" ? h.dir : S.dir;
+        setDir(dir, true);
+        renderPresets();
+        $("ta").value = h.text;
+        textareaGrow();
+        showResult({ text: h.text, translated: h.translated, dir: dir });
+        $("resultCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+      box.appendChild(row);
+    });
+  }
+
+  /* ─────────────────────────── 알림 */
+
+  var toastTimer = null;
+  function toast(message) {
+    var el = $("toast");
+    el.textContent = message;
+    el.classList.add("on");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove("on"); }, 2400);
+  }
+
+  /* ─────────────────────────── 이벤트 */
+
+  function textareaGrow() {
+    var ta = $("ta");
+    ta.style.height = "auto";
+    ta.style.height = Math.min(ta.scrollHeight, 230) + "px";
+  }
+
+  $("recipientBtn").addEventListener("click", openSheet);
+  $("veil").addEventListener("click", closeSheets);
+  $("closeSheet").addEventListener("click", closeSheets);
+  $("closeCopy").addEventListener("click", closeSheets);
+  $("addContact").addEventListener("click", addContact);
+  $("newPhone").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); addContact(); }
+  });
+
+  $("dirSeg").addEventListener("click", function (e) {
+    var btn = e.target.closest("button[data-dir]");
+    if (!btn) return;
+    if (btn.getAttribute("data-dir") === S.dir) return;
+    if (S.listening) stopVoice();
+    setDir(btn.getAttribute("data-dir"));
+    renderPresets();
+  });
+  $("swapBtn").addEventListener("click", function () {
+    if (S.listening) stopVoice();
+    swapDir();
+  });
+
+  $("ta").addEventListener("input", textareaGrow);
+  $("micBtn").addEventListener("click", startVoice);
+  $("trBtn").addEventListener("click", function () { doTranslate(); });
+  $("clearBtn").addEventListener("click", function () {
+    if (S.listening) stopVoice();
+    $("ta").value = "";
+    textareaGrow();
+    clearResult();
+    $("ta").focus();
+  });
+
+  $("listenBtn").addEventListener("click", toggleListen);
+  $("copyBtn").addEventListener("click", function () {
+    if (!S.translated) { toast("먼저 문장을 번역해 주세요."); return; }
+    var btn = $("copyBtn");
+    copyText(S.translated).then(function (ok) {
+      if (!ok) {
+        offerCopyFallback(S.translated);
+        toast("복사가 막혀 있어요. 문구를 길게 눌러 복사하세요.");
+        return;
+      }
+      btn.textContent = "복사됨!";
+      toast("복사됨!");
+      setTimeout(function () { btn.textContent = "📋 복사"; }, 1500);
+    });
+  });
+
+  ["smsBtn", "waBtn"].forEach(function (id) {
+    $(id).addEventListener("click", function (e) {
+      var c = currentContact();
+      if (!digitsOf(c.phone)) {
+        e.preventDefault();
+        toast("먼저 " + (c.name || "받는 사람") + "의 전화번호를 넣어 주세요.");
+        openSheet();
+        return;
+      }
+      if (!S.translated) {
+        e.preventDefault();
+        toast("먼저 문장을 번역해 주세요.");
+        return;
+      }
+      if (this.getAttribute("href") === "#") e.preventDefault();
+    });
+  });
+
+  $("pickPhoto").addEventListener("click", function () { $("photoInput").click(); });
+  $("photoInput").addEventListener("change", function (e) {
+    var file = e.target.files && e.target.files[0];
+    attachPhoto(file);
+    e.target.value = "";
+  });
+  $("removePhoto").addEventListener("click", function () {
+    clearPhoto();
+    renderPhoto();
+  });
+  $("shareAll").addEventListener("click", sharePhoto);
+
+  $("clearHist").addEventListener("click", function () {
+    if (!S.history.length) { toast("지울 기록이 없습니다."); return; }
+    var btn = $("clearHist");
+    if (!S.histArmed) {
+      S.histArmed = true;
+      btn.textContent = "정말 비울까요?";
+      setTimeout(function () { S.histArmed = false; btn.textContent = "비우기"; }, 2600);
+      return;
+    }
+    S.histArmed = false;
+    btn.textContent = "비우기";
+    S.history = [];
+    store.set("kyspc_es_history", []);
+    renderHistory();
+    toast("기록을 비웠습니다.");
+  });
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) {
+      if (S.listening) stopVoice();
+      stopSpeak();
+    }
+  });
+
+  /* ─────────────────────────── 시작 */
+
+  function boot() {
+    var data = window.initialData || {};
+    S.presets = (data && Array.isArray(data.presets) && data.presets.length) ? data.presets : FALLBACK_PRESETS;
+
+    initContacts();
+    var savedDir = store.get("kyspc_es_dir", "ko2es");
+    setDir(savedDir === "es2ko" ? "es2ko" : "ko2es", true);
+
+    var hist = store.get("kyspc_es_history", []);
+    S.history = Array.isArray(hist) ? hist.filter(function (h) {
+      return h && h.text && h.translated;
+    }).slice(0, 15) : [];
+
+    var auto = store.get("kyspc_es_auto", false);
+    $("autoSpeak").checked = !!auto;
+    $("autoSpeak").addEventListener("change", function () {
+      store.set("kyspc_es_auto", $("autoSpeak").checked);
+    });
+
+    renderRecipient();
+    renderPresets();
+    renderHistory();
+    clearResult();
+    renderPhoto();
+    textareaGrow();
+
+    if (!SR) {
+      $("micTip").textContent = "이 브라우저는 마이크 인식을 지원하지 않아요. 크롬·사파리에서 열면 말해서 번역됩니다.";
+    }
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>
